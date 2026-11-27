@@ -730,8 +730,8 @@ const DESKTOP = [
 /* ============ 文案 ============ */
 const TEXT_README = `野码 / WILD CODE
 
-一个人在重庆，写代码第十一年。
-大部分时间在给客户做东西，剩下的时间做这些没用的。
+一个人，写代码第十一年，这阵子在重庆落脚。
+接软件外包和 AI 落地的活，剩下的时间做这些没用的。
 
 这些没用的东西都在这儿了。
 四十个，从七月开始，一天一个，做到十月停了。
@@ -1516,7 +1516,7 @@ const MENU = [
   { sep:true },
   { label:'作品',      icon:'folder',   act:() => openWin({
       id:'w-works', title:'作品', icon:'folder', w:620, h:400,
-      status: '<span class="seg">8 个</span><span style="margin-left:auto">双击打开</span>',
+      status: `<span class="seg">${WORKS.length} 个</span><span style="margin-left:auto">双击打开</span>`,
       render: b => {
         b.innerHTML = `<div class="explorer"><div class="list" style="grid-template-columns:repeat(4,1fr)" id="wl"></div></div>`;
         const l = b.querySelector('#wl');
