@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>垂纶·溪钓 · River Rest</title>
+<style>
+  :root{
+    --paper:#F4EDDF; --paper2:#E3D8C1; --ink:#2a2622; --ink2:#4A4238;
+    --cinnabar:#B03A2C; --gold:#C99A3A; --glass:rgba(244,237,223,.62);
+    --glassb:rgba(74,66,56,.28);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;height:100%;background:#d9cdb4;overflow:hidden;
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;color:var(--ink);}
+  #stage{position:fixed;inset:0;overflow:hidden;}
+  #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;}
+
+  .hud{position:absolute;left:0;right:0;display:flex;gap:8px;padding:10px 12px;
+    pointer-events:none;z-index:5;}
+  .hud.top{top:0;align-items:flex-start;justify-content:space-between;}
+  .hud.bot{bottom:0;align-items:flex-end;justify-content:center;flex-wrap:wrap;}
+  .stat{background:var(--glass);border:1px solid var(--glassb);border-radius:14px;
+    padding:7px 12px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    box-shadow:0 4px 16px rgba(74,66,56,.18);min-width:64px;}
+  .stat .k{font-size:11px;opacity:.62;letter-spacing:1px;}
+  .stat .v{font-size:17px;font-weight:700;line-height:1.1;}
+  .stat .v small{font-size:11px;font-weight:500;opacity:.6;}
+  .btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;pointer-events:auto;}
+  button.gb{font-family:inherit;color:var(--ink);background:var(--glass);
+    border:1px solid var(--glassb);border-radius:14px;padding:11px 14px;font-size:14px;
+    font-weight:600;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+    box-shadow:0 4px 14px rgba(74,66,56,.18);transition:transform .08s,background .15s;}
+  button.gb:active{transform:scale(.95);}
+  button.gb.primary{background:var(--cinnabar);color:#fff7f0;border-color:rgba(176,58,44,.5);}
+  button.gb:disabled{opacity:.4;cursor:default;}
+  button.gb small{display:block;font-size:10px;font-weight:500;opacity:.7;margin-top:2px;}
+
+  .overlay{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;text-align:center;gap:14px;
+    background:radial-gradient(120% 120% at 50% 30%,rgba(244,237,223,.86),rgba(227,216,193,.94));}
+  .overlay h1{font-size:34px;margin:0;letter-spacing:4px;color:var(--ink);}
+  .overlay h1 small{display:block;font-size:13px;letter-spacing:3px;opacity:.55;margin-top:6px;font-weight:500;}
+  .overlay p{max-width:340px;font-size:14px;line-height:1.7;opacity:.72;margin:0 18px;}
+  .seal{display:inline-block;width:54px;height:54px;line-height:54px;border-radius:10px;
+    background:var(--cinnabar);color:#fff7f0;font-size:24px;font-weight:700;
+    box-shadow:0 6px 18px rgba(176,58,44,.35);transform:rotate(-4deg);}
+  .ovbtns{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px;}
+  .hint{position:absolute;left:50%;top:62%;transform:translateX(-50%);z-index:6;
+    font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none;text-align:center;
+    color:var(--ink);background:var(--glass);border:1px solid var(--glassb);
+    padding:8px 16px;border-radius:20px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
+  .hint.show{opacity:.92;}
+  #toast{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.8);
+    z-index:12;pointer-events:none;opacity:0;transition:opacity .3s,transform .3s;
+    background:var(--glass);border:1px solid var(--glassb);border-radius:18px;
+    padding:14px 22px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    text-align:center;box-shadow:0 10px 30px rgba(74,66,56,.25);}
+  #toast.show{opacity:1;transform:translate(-50%,-50%) scale(1);}
+  #toast .t1{font-size:20px;font-weight:700;}
+  #toast .t2{font-size:13px;opacity:.7;margin-top:3px;}
+  .panel{position:absolute;inset:0;z-index:18;display:none;align-items:center;justify-content:center;
+    background:rgba(60,52,42,.34);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);}
+  .panel.show{display:flex;}
+  .sheet{width:min(440px,92vw);max-height:84vh;overflow:auto;background:var(--paper);
+    border:1px solid var(--glassb);border-radius:20px;padding:18px 18px 22px;
+    box-shadow:0 18px 50px rgba(40,34,28,.4);}
+  .sheet h2{margin:0 0 12px;font-size:19px;letter-spacing:2px;display:flex;justify-content:space-between;align-items:center;}
+  .sheet h2 .x{cursor:pointer;font-size:22px;opacity:.5;line-height:1;padding:2px 6px;}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.34);margin-bottom:8px;}
+  .row .nm{font-weight:600;}
+  .row .ds{font-size:12px;opacity:.62;margin-top:2px;}
+  .dexgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;}
+  .dexcell{border-radius:12px;padding:8px;text-align:center;background:rgba(255,255,255,.34);position:relative;}
+  .dexcell.locked{opacity:.4;}
+  .dexcell .fish{font-size:13px;font-weight:600;}
+  .dexcell .cnt{font-size:11px;opacity:.7;margin-top:2px;line-height:1.4;}
+  .dexcell .rare{position:absolute;top:4px;right:6px;font-size:10px;color:var(--cinnabar);}
+  .dexcell .thumb{width:100%;height:54px;object-fit:contain;border-radius:8px;background:rgba(255,255,255,.4);margin-bottom:4px;}
+  .spotbtn{display:block;width:100%;text-align:left;margin-bottom:8px;}
+  .muted{opacity:.6;font-size:12px;line-height:1.6;}
+
+  #b-reel{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);z-index:8;
+    font-size:20px;padding:18px 34px;letter-spacing:2px;animation:pop .25s ease;}
+  @keyframes pop{from{transform:translate(-50%,-50%) scale(.6);opacity:0;}to{transform:translate(-50%,-50%) scale(1);opacity:1;}}
+
+  #catch{display:none;z-index:22;gap:8px;}
+  #catch.show{display:flex;}
+  #catch .seal{background:var(--gold);transform:rotate(0);}
+  #catch img{display:none;width:150px;height:150px;object-fit:contain;border-radius:14px;
+    background:rgba(255,255,255,.5);box-shadow:0 8px 24px rgba(40,34,28,.3);}
+  #catch .rare-tag{font-size:12px;opacity:.6;letter-spacing:2px;}
+  #catch .stars{font-size:22px;color:var(--gold);letter-spacing:3px;margin:2px 0;}
+  #catch .size{font-size:13px;opacity:.72;}
+  .banner{font-size:14px;font-weight:700;letter-spacing:1px;min-height:18px;margin-bottom:2px;}
+  .banner.new{color:var(--cinnabar);}
+  .banner.record{color:var(--gold);}
+
+  html.autoshot .overlay{display:none!important;}
+  html.autoshot #catch{display:none!important;}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="cv"></canvas>
+
+  <div class="hud top">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;pointer-events:none;">
+      <div class="stat"><div class="k">金币</div><div class="v" id="s-coins">0</div></div>
+      <div class="stat"><div class="k">图鉴</div><div class="v" id="s-dex">0<small>/0</small></div></div>
+      <div class="stat"><div class="k">最佳渔获</div><div class="v" id="s-best">0</div></div>
+    </div>
+    <button class="gb" id="b-mute" style="pointer-events:auto;">♪<small>声</small></button>
+  </div>
+
+  <div class="hint" id="hint"></div>
+  <div id="toast"><div class="t1"></div><div class="t2"></div></div>
+
+  <div class="hud bot">
+    <div class="btns">
+      <button class="gb primary" id="b-cast">抛竿<small>tap 水面</small></button>
+      <button class="gb" id="b-rod">鱼竿<small id="b-rod-lv">Lv1</small></button>
+      <button class="gb" id="b-bait">鱼饵<small id="b-bait-lv">Lv1</small></button>
+      <button class="gb" id="b-spot">水域<small id="b-spot-nm">浅溪</small></button>
+      <button class="gb" id="b-dex">图鉴<small id="b-dex-n"></small></button>
+    </div>
+  </div>
+
+  <button class="gb primary" id="b-reel" style="display:none;">收杆！</button>
+
+  <div class="overlay" id="ov">
+    <div class="seal">钓</div>
+    <h1>垂纶·溪钓<small>RIVER REST</small></h1>
+    <p>一竿一线，一汪温润的水。点水面抛竿，浮标猛沉时点「收杆」，再把张力稳在绿区里收线——绿区内按住、离开就松手。鱼有大小，越大的越值钱、星级越高；失败了也别急，再试一竿便是。</p>
+    <div class="ovbtns">
+      <button class="gb primary" id="b-start">开始垂钓</button>
+      <button class="gb" id="b-dex2">鱼鉴</button>
+    </div>
+  </div>
+
+  <div class="overlay" id="catch">
+    <div class="seal">鱼</div>
+    <div class="banner" id="catch-banner"></div>
+    <img id="catch-img" alt="">
+    <h1 id="catch-nm">鲫鱼<small class="rare-tag" id="catch-rare">常见</small></h1>
+    <div class="stars" id="catch-stars">★☆☆☆☆</div>
+    <div class="size" id="catch-size">0.00 m</div>
+    <p id="catch-val">+8 金币</p>
+    <button class="gb primary" id="catch-ok">收进鱼鉴</button>
+  </div>
+
+  <div class="panel" id="panel"><div class="sheet" id="sheet"></div></div>
+</div>
+
+<script src="src/fish-data.js"></script>
+<script src="src/fishimg.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/render.js"></script>
+<script src="src/ui.js"></script>
+<script src="src/engine.js"></script>
+</body>
+</html>

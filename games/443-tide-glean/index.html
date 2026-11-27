@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#1f4a52">
+<title>赶潮 · Tide Glean</title>
+<style>
+  :root{
+    --ink:#33261c; --ink2:#5c4a38; --dim:#8d7a63;
+    --cream:#f8eed8; --paper:#f3e5c8; --sand:#e8d5ae;
+    --sea:#3d7c7d; --deep:#1f4a52; --foam:#eef3e6;
+    --verm:#c4553b; --verm2:#e07a52;
+    --edge:rgba(51,38,28,.16);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--deep);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    color:var(--ink);user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+  #cv{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
+
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:5;
+    padding:calc(9px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right))
+            0 calc(10px + env(safe-area-inset-left))}
+  #top{display:flex;align-items:stretch;gap:7px}
+  .chip{background:rgba(248,238,216,.94);border:1px solid var(--edge);border-radius:13px;
+    box-shadow:0 7px 18px rgba(20,40,44,.30),inset 0 1px 0 rgba(255,255,255,.55);
+    display:flex;align-items:center;justify-content:center;padding:6px 11px}
+  .chip .k{font-size:8.5px;letter-spacing:1.6px;color:var(--dim);font-weight:800;line-height:1}
+  #tideChip{flex-direction:column;gap:2px;min-width:52px}
+  #tideChip b{font-size:16px;font-weight:900;line-height:1.05;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+  #scoreChip{flex:1;flex-direction:column;gap:4px;align-items:stretch;min-width:0}
+  #scoreChip .row{display:flex;align-items:baseline;justify-content:space-between;gap:6px}
+  #scoreChip .v{font-size:20px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:.5px}
+  #scoreChip .v em{font-style:normal;font-size:11px;color:var(--dim);font-weight:700;margin-left:2px}
+  #scoreChip .goal{font-size:9.5px;color:var(--dim);font-weight:700;letter-spacing:.3px;white-space:nowrap}
+  #bar{height:4px;border-radius:3px;background:rgba(51,38,28,.13);overflow:hidden}
+  #barFill{height:100%;width:0%;border-radius:3px;background:linear-gradient(90deg,#c4553b,#e0904f);
+    transition:width .22s ease}
+  #bagChip{flex-direction:column;gap:3px;min-width:60px}
+  #bagChip .row2{display:flex;align-items:baseline;gap:2px;line-height:1}
+  #bagChip b{font-size:15px;font-weight:900;font-variant-numeric:tabular-nums}
+  #bagChip b i{font-style:normal;font-size:10px;color:var(--dim);font-weight:700}
+  #loadBar{height:3px;width:100%;border-radius:2px;background:rgba(51,38,28,.13);overflow:hidden}
+  #loadFill{height:100%;width:0%;border-radius:2px;background:#6f7f56;transition:width .16s}
+  #bagChip.full #loadFill{background:var(--verm)}
+  #bagChip.full b{color:var(--verm)}
+  #btnMute{pointer-events:auto;cursor:pointer;min-width:44px;padding:6px 9px;color:var(--ink);
+    font-family:inherit}
+  #btnMute svg{width:18px;height:18px;display:block}
+  #btnMute.off{color:#b9a88f}
+
+  #bot{position:fixed;left:0;right:0;bottom:0;z-index:6;
+    padding:0 10px calc(9px + env(safe-area-inset-bottom));
+    display:flex;justify-content:center;pointer-events:none}
+  #gauge{width:min(330px,80vw);background:rgba(248,238,216,.93);border:1px solid var(--edge);
+    border-radius:13px;padding:6px 11px 7px;box-shadow:0 8px 20px rgba(20,40,44,.28);
+    display:flex;flex-direction:column;gap:4px}
+  #gRow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  #gTxt{font-size:11.5px;font-weight:900;letter-spacing:.6px;line-height:1;color:var(--ink2)}
+  #gPct{font-size:10px;font-weight:800;color:var(--dim);font-variant-numeric:tabular-nums;line-height:1}
+  #gBar{height:5px;border-radius:3px;background:rgba(51,38,28,.13);overflow:hidden;position:relative}
+  #gFill{height:100%;width:0%;border-radius:3px;background:var(--sea);transition:background .3s}
+  #gauge.warn #gFill{background:var(--verm)}
+  #gauge.warn #gTxt{color:var(--verm)}
+
+  .ov{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;
+    background:radial-gradient(120% 90% at 50% 40%,rgba(20,42,46,.62),rgba(14,30,34,.92));
+    backdrop-filter:blur(3px);padding:18px}
+  .ov.show{display:flex}
+  .card{width:min(410px,92vw);max-height:92vh;overflow:auto;
+    background:linear-gradient(180deg,#fbf3e0,#f0e0bf);
+    border:1px solid rgba(51,38,28,.18);border-radius:20px;padding:22px 20px 18px;text-align:center;
+    box-shadow:0 24px 60px rgba(8,22,26,.55),inset 0 1px 0 rgba(255,255,255,.7);
+    position:relative}
+  .card::after{content:"";position:absolute;inset:6px;border-radius:15px;pointer-events:none;
+    border:1px dashed rgba(51,38,28,.12)}
+  .kicker{font-size:9.5px;letter-spacing:3.6px;color:var(--verm);font-weight:900;margin-bottom:7px}
+  .ttl{font-size:29px;font-weight:900;letter-spacing:5px;margin:0 0 4px;color:#2d2016;
+    text-shadow:0 2px 0 rgba(255,255,255,.6)}
+  .ttl small{display:block;font-size:10px;letter-spacing:3px;color:var(--dim);font-weight:800;
+    margin-top:5px;text-shadow:none}
+  .sub{font-size:12.5px;color:var(--ink2);line-height:1.75;margin:0 auto 12px;max-width:310px}
+  .sub b{color:#2d2016}
+  .rules{text-align:left;font-size:12px;line-height:1.85;color:var(--ink2);margin:0 auto 14px;
+    max-width:310px;background:rgba(255,255,255,.42);border-radius:11px;padding:10px 13px;
+    border:1px solid rgba(51,38,28,.09)}
+  .rules b{color:#2d2016}
+  .rules i{font-style:normal;color:var(--verm);font-weight:900}
+  .big{font-size:36px;font-weight:900;color:#2d2016;font-variant-numeric:tabular-nums;line-height:1.05;letter-spacing:1px}
+  .big em{font-style:normal;font-size:13px;color:var(--dim);margin-left:3px}
+  .stars{display:flex;justify-content:center;gap:11px;margin:12px 0 2px}
+  .stars i{width:21px;height:21px;display:block;background:rgba(51,38,28,.15);
+    clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+    transition:background .25s,transform .25s}
+  .stars i.on{background:linear-gradient(180deg,#e08a52,#c4553b);transform:scale(1.14)}
+  .rule{height:1px;background:rgba(51,38,28,.14);margin:13px 0}
+  .btn{margin-top:4px;width:100%;height:49px;border-radius:13px;border:0;cursor:pointer;
+    font-family:inherit;font-size:15.5px;font-weight:900;letter-spacing:3.5px;color:#fbeee0;
+    background:linear-gradient(180deg,#d9724c,#c4553b);
+    box-shadow:0 9px 22px rgba(150,60,35,.34),inset 0 1px 0 rgba(255,255,255,.34)}
+  .btn:active{transform:translateY(2px)}
+  .btn2{margin-top:8px;width:100%;height:42px;border-radius:12px;cursor:pointer;font-family:inherit;
+    font-size:13px;font-weight:900;letter-spacing:2px;color:var(--ink2);background:rgba(51,38,28,.06);
+    border:1px solid rgba(51,38,28,.16)}
+  .btn2:active{transform:translateY(1px)}
+  .fine{font-size:10.5px;color:#98866e;margin-top:11px;letter-spacing:.4px;line-height:1.6}
+  .hint{font-size:12px;color:#4d6a5e;margin-top:9px;line-height:1.65}
+  .dex{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0 4px}
+  .dex .cell{background:rgba(255,255,255,.5);border:1px solid rgba(51,38,28,.10);border-radius:11px;
+    padding:7px 4px 6px;display:flex;flex-direction:column;align-items:center;gap:3px}
+  .dex .cell canvas{width:44px;height:44px;display:block}
+  .dex .cell .nm{font-size:10.5px;font-weight:900;color:#2d2016;letter-spacing:.3px}
+  .dex .cell .vv{font-size:9px;color:var(--dim);font-weight:800}
+  .dex .cell.lock{opacity:.42}
+  .dex .cell.lock .nm{color:#8b7a64}
+  #toast{position:fixed;left:50%;top:54%;transform:translate(-50%,-50%) scale(.94);
+    background:rgba(45,32,22,.92);color:#fbeee0;font-weight:900;font-size:13px;letter-spacing:1px;
+    padding:8px 17px;border-radius:12px;opacity:0;transition:opacity .18s,transform .18s;z-index:15;
+    pointer-events:none;white-space:nowrap;box-shadow:0 10px 26px rgba(0,0,0,.32)}
+  #toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  html.autoshot .ov{display:none!important}
+  html.autoshot #hud{opacity:.001}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud">
+  <div id="top">
+    <div class="chip" id="tideChip"><span class="k">TIDE</span><b id="tideTxt">1/5</b></div>
+    <div class="chip" id="scoreChip">
+      <div class="row"><div class="v"><span id="scoreTxt">0</span><em>分</em></div><div class="goal" id="goalTxt">目标 0</div></div>
+      <div id="bar"><div id="barFill"></div></div>
+    </div>
+    <div class="chip" id="bagChip">
+      <div class="row2"><b id="bagTxt">0<i>/12</i></b></div>
+      <div id="loadBar"><div id="loadFill"></div></div>
+    </div>
+    <button class="chip" id="btnMute" aria-label="静音">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M16 8.5a5 5 0 0 1 0 7"/><path d="M18.8 6a9 9 0 0 1 0 12"/></svg>
+    </button>
+  </div>
+</div>
+
+<div id="bot">
+  <div id="gauge">
+    <div id="gRow"><div id="gTxt">退潮</div><div id="gPct">6.6s</div></div>
+    <div id="gBar"><div id="gFill"></div></div>
+  </div>
+</div>
+
+<div class="ov show" id="ovIntro"><div class="card">
+  <div class="kicker">TIDE GLEAN · 潮间带</div>
+  <div class="ttl">赶潮<small>五个潮次，一筐海货</small></div>
+  <p class="sub">退潮时滩涂露出来，<b>跑到水线边拣海货</b>；手里越沉走得越慢——<b>潮水追上来，背筐会被冲空</b>。走回灯塔脚下才算落袋。</p>
+  <div class="rules">
+    <b>拖动屏幕</b>走动（键盘 ←→↑↓ 也行）<br>
+    靠近海货<b>自动拣</b>，筐满 12 件就得回岸<br>
+    站到<i>灯塔脚下</i>＝入库结分；涨潮时入库 <i>×1.25</i><br>
+    被浪追上只丢筐里的，分不会掉
+  </div>
+  <button class="btn" id="btnStart">下 滩</button>
+  <button class="btn2" id="btnDex1">海货图鉴 <span id="dexCount1">0/9</span></button>
+  <div class="fine">零失败 · 五个潮次一轮，越快跑回越赚</div>
+</div></div>
+
+<div class="ov" id="ovDex"><div class="card">
+  <div class="kicker">SHELL INDEX · 图鉴</div>
+  <div class="ttl" style="font-size:22px;letter-spacing:3px">滩涂上的九种<small id="dexCount2">已收录 0/9</small></div>
+  <div class="dex" id="dexGrid"></div>
+  <div class="hint" id="dexHint"></div>
+  <button class="btn2" id="btnDexClose" style="margin-top:12px">合 上</button>
+</div></div>
+
+<div class="ov" id="ovEnd"><div class="card">
+  <div class="kicker" id="endKicker">FIVE TIDES · 收工</div>
+  <div class="ttl" id="endTitle" style="font-size:24px;letter-spacing:3px">潮退了，回家</div>
+  <div class="big"><span id="endScore">0</span><em>分</em></div>
+  <p class="sub" style="margin:5px 0 0" id="endNote">入库 0 件</p>
+  <div class="stars" id="endStars"><i></i><i></i><i></i></div>
+  <div class="hint" id="endBest"></div>
+  <div class="rule"></div>
+  <button class="btn" id="btnAgain">再 赶 一 轮</button>
+  <button class="btn2" id="btnDex2">海货图鉴</button>
+</div></div>
+
+<div id="toast"></div>
+
+<script src="../_lib/bgm.js"></script>
+<script src="game.js"></script>
+<script>if (window.BGM) BGM.play('bright', { volume: 0.40 });</script>
+</body>
+</html>

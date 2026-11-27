@@ -1,0 +1,898 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>夜班邮局 · Night Post</title>
+<style>
+  :root{--ink:#3a2418;--paper:#f7ecd6;--edge:#c9a06a;--red:#b8452f;--deep:#12333a;--warm:#ffcf8a}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 40%,#16424a,#0a1e23 70%);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;user-select:none}
+  #view{position:absolute;left:50%;top:50%;width:calc(720px*var(--sc,1));height:calc(1120px*var(--sc,1));transform:translate(-50%,-50%);overflow:hidden;border-radius:22px}
+  #stage{position:absolute;left:0;top:0;width:720px;height:1120px;transform:translate(0,var(--ty,0px)) scale(var(--sc,1));transform-origin:top left;overflow:hidden;border-radius:22px;box-shadow:0 18px 60px rgba(0,0,0,.55)}
+  #cv{position:absolute;left:0;top:0;width:720px;height:1120px;display:block;touch-action:none}
+  #hud{position:absolute;inset:0;pointer-events:none;color:var(--ink)}
+  .panel{background:linear-gradient(180deg,rgba(250,240,222,.97),rgba(240,225,199,.97));border:3px solid var(--edge);border-radius:16px;box-shadow:0 5px 0 rgba(58,36,24,.18),inset 0 0 0 2px rgba(255,255,255,.55)}
+  #topbar{position:absolute;left:18px;top:16px;width:566px;height:88px;display:flex;align-items:center;gap:8px;padding:0 14px}
+  #topbar .cell{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+  #topbar .cell .k{font-size:14px;font-weight:700;letter-spacing:3px;opacity:.55}
+  #topbar .cell b{font-size:26px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:1px}
+  #topbar .cell.sc b{color:#a8391f;font-size:34px}
+  #topbar .cell.mid{border-left:2px dashed rgba(160,120,80,.35);border-right:2px dashed rgba(160,120,80,.35)}
+  #bagsV{font-size:22px}
+  #bagRow{display:flex;align-items:center;gap:6px}
+  .sack{width:22px;height:26px;display:inline-block;background:linear-gradient(180deg,#d9b47c,#a97f45);border-radius:4px 4px 9px 9px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);position:relative}
+  .sack:before{content:"";position:absolute;left:6px;top:-5px;width:10px;height:7px;background:#8a6234;border-radius:3px}
+  .ibtn{pointer-events:auto;width:76px;height:76px;border:3px solid var(--edge);border-radius:16px;background:linear-gradient(180deg,#fdf5e6,#ffe9cd);color:var(--ink);font-size:28px;font-weight:800;cursor:pointer;box-shadow:0 5px 0 rgba(58,36,24,.2)}
+  #muteBtn{position:absolute;right:16px;top:16px}
+  .ibtn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(58,36,24,.2)}
+  .ibtn.off{color:#b09a86}
+  #ruleStrip{position:absolute;left:18px;top:116px;width:452px;height:76px;display:flex;align-items:center;gap:10px;padding:0 14px}
+  #ruleStrip .lb{font-size:15px;font-weight:800;letter-spacing:2px;opacity:.6;writing-mode:vertical-rl;height:44px;text-align:center;line-height:1.1}
+  #ruleChips{display:flex;flex:1;align-items:center;justify-content:space-between;gap:4px}
+  #ruleChips .rc{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px}
+  #ruleChips .rc i{width:34px;height:34px;border-radius:50%;box-shadow:inset 0 -3px 0 rgba(0,0,0,.22),0 2px 4px rgba(58,36,24,.3);transition:background .35s,transform .35s}
+  #ruleChips .rc span{font-size:12px;font-weight:800;opacity:.5}
+  #tokenBar{position:absolute;right:16px;top:116px;width:214px;height:76px;display:flex;align-items:center;gap:8px;padding:0 10px}
+  #tokenBar .lb{font-size:14px;font-weight:800;letter-spacing:1px;opacity:.55;width:30px;line-height:1.15}
+  .cup{pointer-events:auto;flex:1;height:58px;border-radius:10px;border:2.5px solid var(--edge);background:linear-gradient(180deg,#fffaf0,#f0e0c8);color:#b8452f;cursor:pointer;box-shadow:0 4px 0 rgba(58,36,24,.16);display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;font:inherit}
+  .cup.on{background:linear-gradient(180deg,#ffd9a0,#f6c07a);border-color:#b8452f}
+  .cup.off{opacity:.4;filter:grayscale(1);cursor:default}
+  .cup b{font-size:24px;font-weight:900;color:#7a3d18;font-variant-numeric:tabular-nums}
+  #hint{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);font-size:17px;font-weight:800;letter-spacing:2px;color:#f4e3c6;opacity:.55;white-space:nowrap}
+  #toast{position:absolute;left:50%;top:210px;transform:translateX(-50%) translateY(-14px);background:rgba(58,36,24,.94);color:#ffeecd;font-size:20px;font-weight:800;padding:11px 24px;border-radius:34px;opacity:0;transition:all .3s;letter-spacing:1px;white-space:nowrap;z-index:40}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,30,35,.62);backdrop-filter:blur(3px);z-index:30}
+  .overlay.hide{display:none}
+  .card{pointer-events:auto;width:560px;max-width:92%;background:linear-gradient(180deg,#fdf5e4,#f0e0c4);border:3px solid var(--edge);border-radius:24px;padding:30px 34px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45)}
+  .card h1{margin:0;font-size:50px;letter-spacing:12px;color:#a8391f;text-shadow:0 3px 0 rgba(255,207,138,.65)}
+  .card .sub{font-size:16px;letter-spacing:5px;opacity:.55;margin-top:6px;font-weight:800}
+  .card .how{margin:18px 0 4px;text-align:left;font-size:17px;line-height:1.9;color:#5c3b28}
+  .card .how b{color:#a8391f}
+  .card .stat{font-size:15px;opacity:.62;margin-top:8px;font-weight:700}
+  .bigbtn{pointer-events:auto;margin-top:18px;padding:15px 54px;font-size:23px;font-weight:900;letter-spacing:5px;border-radius:40px;border:3px solid #9c5f33;background:linear-gradient(180deg,#ffd9a0,#f2b163);color:#7a3d18;cursor:pointer;box-shadow:0 6px 0 rgba(122,61,24,.32)}
+  .bigbtn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(122,61,24,.32)}
+  .stars{font-size:40px;letter-spacing:8px;color:#e0a32a;margin:6px 0 2px;height:48px}
+  .stampRow{display:flex;justify-content:center;gap:10px;margin:14px 0 4px}
+  .stamp{width:76px;height:76px;border-radius:50%;border:3px dashed #b9915f;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#9a7448;background:rgba(255,255,255,.4);letter-spacing:1px}
+  .stamp.on{border:3px solid #a8391f;color:#a8391f;background:radial-gradient(circle,#fff4dd,#f3dcc0)}
+  .stamp b{font-size:15px;letter-spacing:1px}
+  html.shot-band #view{top:0;transform:translateX(-50%);height:calc(1120px*var(--sc,1));border-radius:0}
+  html.shot-band #stage{border-radius:0;box-shadow:none}
+  html.autoshot .overlay{display:none!important}
+  html.autoshot #toast{display:none!important}
+</style>
+</head>
+<body>
+<div id="view"><div id="stage">
+  <canvas id="cv" width="720" height="1120"></canvas>
+  <div id="hud">
+    <div id="topbar" class="panel">
+      <div class="cell"><span class="k">夜班</span><b id="nightV">1/5</b></div>
+      <div class="cell sc mid"><span class="k">本夜分</span><b id="scoreV">0</b></div>
+      <div class="cell"><span class="k">连投</span><b id="comboV">×1</b></div>
+      <div class="cell"><span class="k">封袋</span><div id="bagRow"><i class="sack"></i><b id="bagsV">0/4</b></div></div>
+    </div>
+    <button id="muteBtn" class="ibtn" aria-pressed="false" title="静音">♪</button>
+    <div id="ruleStrip" class="panel"><span class="lb">守则</span><div id="ruleChips"></div></div>
+    <div id="tokenBar" class="panel"><span class="lb">咖啡<br>券</span><button id="cupBtn" class="cup" aria-label="喝杯咖啡"></button></div>
+    <div id="hint">拖信入箱 · 点箱封袋</div>
+    <div id="toast"></div>
+  </div>
+
+  <div class="overlay" id="startOv">
+    <div class="card">
+      <h1>夜班邮局</h1>
+      <div class="sub">NIGHT POST · 五夜分拣</div>
+      <div class="how">
+        信从右边滑上柜台，<b>拖</b>到同色号的箱子里就归位；<br>
+        一箱塞满 <b>4 封</b>会自己封袋，也可以<b>点一下箱子</b>提前封（满箱更值钱）<br>
+        分错只退回、不扣分；<b>金色加急件</b>值三倍，但火漆会干<br>
+        攒够 6 次正确分拣得一张<b>咖啡券</b>，忙不过来就点它歇七秒
+      </div>
+      <div class="stat" id="statTxt"></div>
+      <button class="bigbtn" id="startBtn">上 岗</button>
+    </div>
+  </div>
+
+  <div class="overlay hide" id="nightOv">
+    <div class="card">
+      <h1 id="ovTitle">打 烊</h1>
+      <div class="sub" id="ovSub">第 1 夜</div>
+      <div class="stars" id="ovStars">★★★</div>
+      <div class="how" id="ovHow"></div>
+      <button class="bigbtn" id="nextBtn">下 一 夜</button>
+    </div>
+  </div>
+
+  <div class="overlay hide" id="finalOv">
+    <div class="card">
+      <h1>五夜收工</h1>
+      <div class="sub" id="fvSub">总分 0</div>
+      <div class="stampRow" id="fvStamps"></div>
+      <div class="how" id="fvHow"></div>
+      <button class="bigbtn" id="againBtn">再 来 一 轮</button>
+    </div>
+  </div>
+</div></div>
+<script src="../_lib/bgm.js"></script>
+<script src="game.js"></script>
+<script>
+(function(){
+'use strict';
+/* ================= 夜班邮局 · Night Post =================
+   陪练（越夜越忙 / 手乱时放缓）+ 充电宝（咖啡券歇七秒）
+   机制元：生成(信件上柜台) → 位移(拖拽) → 判型(按封色归箱) → 覆写(守则改箱牌)
+          → 合并(满箱封袋) → 消耗(咖啡券) */
+var CW=720, CH=1120, CAP=4;
+var GEO=NightPost.GEO, COLORS=NightPost.COLORS, NIGHTS=NightPost.NIGHTS;
+var C={wall0:'#0b2329',wall1:'#17454c',wall2:'#0a1e23',kraft:'#e7d3b1',kraft2:'#cdb086',
+       kraft3:'#a8825a',paper:'#f8eed9',ink:'#3a2418',red:'#b8452f',brass:'#c9964a',
+       wood:'#6b4326',wood2:'#472a17',warm:'#ffcf8a'};
+
+var cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+var D={
+  nightV:document.getElementById('nightV'), scoreV:document.getElementById('scoreV'),
+  comboV:document.getElementById('comboV'), bagsV:document.getElementById('bagsV'),
+  muteBtn:document.getElementById('muteBtn'), ruleChips:document.getElementById('ruleChips'),
+  cupBtn:document.getElementById('cupBtn'), hint:document.getElementById('hint'),
+  toast:document.getElementById('toast'),
+  startOv:document.getElementById('startOv'), startBtn:document.getElementById('startBtn'),
+  nightOv:document.getElementById('nightOv'), ovTitle:document.getElementById('ovTitle'),
+  ovSub:document.getElementById('ovSub'), ovStars:document.getElementById('ovStars'),
+  ovHow:document.getElementById('ovHow'), nextBtn:document.getElementById('nextBtn'),
+  finalOv:document.getElementById('finalOv'), fvSub:document.getElementById('fvSub'),
+  fvStamps:document.getElementById('fvStamps'), fvHow:document.getElementById('fvHow'),
+  againBtn:document.getElementById('againBtn'), statTxt:document.getElementById('statTxt')
+};
+
+function isAuto(){return /(?:\?|&)auto=1/.test(location.search);}
+var AUTOSHOT=isAuto();
+if(AUTOSHOT)document.documentElement.classList.add('autoshot');
+
+/* ---------- 存档 ---------- */
+var SKEY='nightpost437';
+function loadSave(){
+  try{var s=JSON.parse(localStorage.getItem(SKEY)||'{}');return{
+    muted:!!s.muted, best:s.best||0, stars:(s.stars&&s.stars.length===5)?s.stars:[0,0,0,0,0],
+    runs:s.runs||0 };}catch(e){return{muted:false,best:0,stars:[0,0,0,0,0],runs:0};}
+}
+var SV=loadSave();
+function persist(){
+  try{localStorage.setItem(SKEY,JSON.stringify({muted:SV.muted,best:SV.best,stars:SV.stars,runs:SV.runs}));}catch(e){}
+}
+
+/* ---------- 音效（WebAudio 合成，零音频文件） ---------- */
+var AC=null, muted=SV.muted;
+function audioInit(){
+  if(AC)return;
+  try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){AC=null;}
+}
+function tone(freq,dur,type,vol,to){
+  if(!AC||muted)return;
+  var t=AC.currentTime, o=AC.createOscillator(), g=AC.createGain();
+  o.type=type||'sine'; o.frequency.setValueAtTime(freq,t);
+  if(to)o.frequency.exponentialRampToValueAtTime(Math.max(40,to),t+dur);
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(vol||0.06,t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur+0.02);
+}
+function noise(dur,vol,cut){
+  if(!AC||muted)return;
+  var n=Math.floor(AC.sampleRate*dur), buf=AC.createBuffer(1,n,AC.sampleRate), d=buf.getChannelData(0);
+  for(var i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);
+  var s=AC.createBufferSource();s.buffer=buf;
+  var f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=cut||1200;
+  var g=AC.createGain();g.gain.value=vol||0.12;
+  g.gain.exponentialRampToValueAtTime(0.0001,AC.currentTime+dur);
+  s.connect(f);f.connect(g);g.connect(AC.destination);s.start();
+}
+function sfx(kind,n){
+  if(kind==='sort')tone(520+Math.min(300,(n||0)*26),0.11,'triangle',0.05,660);
+  else if(kind==='seal'){noise(0.14,0.16,900);tone(120,0.2,'sine',0.11,90);}
+  else if(kind==='wrong')tone(150,0.16,'square',0.045,110);
+  else if(kind==='gold'){tone(920,0.09,'triangle',0.06);setTimeout(function(){tone(1320,0.14,'triangle',0.05);},80);}
+  else if(kind==='token'){tone(1046,0.1,'sine',0.06);setTimeout(function(){tone(1318,0.16,'sine',0.05);},90);}
+  else if(kind==='slow')tone(420,0.5,'sine',0.05,220);
+  else if(kind==='end'){[523,659,784].forEach(function(f,i){setTimeout(function(){tone(f,0.26,'triangle',0.05);},i*140);});}
+}
+function applyMute(){
+  muted=!!SV.muted;
+  D.muteBtn.textContent=muted?'✕':'♪';
+  D.muteBtn.classList.toggle('off',muted);
+  D.muteBtn.setAttribute('aria-pressed',muted?'true':'false');
+  if(window.BGM)BGM.setMuted(muted);
+  if(AC&&AC.state==='suspended'&&!muted)AC.resume();
+}
+D.muteBtn.addEventListener('click',function(){SV.muted=!SV.muted;applyMute();persist();});
+
+/* ---------- 状态 ---------- */
+var S={
+  mode:'title',            // title | play | done
+  st:null, nightIdx:0, total:0,
+  drag:null, tapBin:-1, tapX:0, tapY:0,
+  fx:[], floats:[], sacks:[], rings:[],
+  demoAcc:{t:0,wait:0.3},
+  toastT:0, shake:0, glow:0, t:0,
+  bagSfxAt:-9
+};
+
+function startRun(){
+  SV.runs++;persist();
+  S.total=0;S.nightIdx=0;S.mode='play';pendingI.clear();
+  startNight(0);
+}
+function startNight(idx){
+  S.nightIdx=idx;
+  S.st=NightPost.createNight(idx,(Date.now()%100000)+idx*7717);
+  S.mode='play';S.drag=null;S.fx=[];S.floats=[];S.sacks=[];S.rings=[];
+  S.demoAcc={t:0,wait:0.3};
+  D.nightOv.classList.add('hide');D.finalOv.classList.add('hide');D.startOv.classList.add('hide');
+  buildRules();refreshHUD(true);
+  toast('第 '+ (idx+1) +' 夜 · 开始分拣',1.6);
+}
+function buildRules(){
+  var st=S.st, html='';
+  for(var i=0;i<st.bins.length;i++){
+    var b=st.bins[i];
+    html+='<div class="rc"><i style="background:'+b.color.hex+'"></i><span>'+(i+1)+'</span></div>';
+  }
+  D.ruleChips.innerHTML=html;
+}
+var CUP_SVG='<svg viewBox="0 0 28 30" width="30" height="32"><path d="M5 9h15v9a7 7 0 0 1-7 7h-1a7 7 0 0 1-7-7z" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M20 12h2.5a3.5 3.5 0 0 1 0 7H20" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9 5.5c0-1.4 1.4-1.6 1.4-3M13.5 5.5c0-1.4 1.4-1.6 1.4-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity=".7"/></svg>';
+function syncCup(){
+  var st=S.st;if(!st)return;
+  D.cupBtn.innerHTML=CUP_SVG+'<b>'+st.tokens+'</b>';
+  D.cupBtn.className='cup '+(st.tokens>0?'on':'off');
+  D.cupBtn.title=st.tokens>0?'喝一杯 · 七秒慢档':'攒 6 次正确分拣换一张';
+}
+D.cupBtn.addEventListener('click',function(e){
+  e.stopPropagation();audioInit();
+  if(S.st&&S.st.status==='run'){
+    if(NightPost.useToken(S.st)){sfx('slow');toast('喘口气 · 七秒慢档',1.4);consumeEvents();refreshHUD();}
+    else toast('还没有咖啡券 · 先分拣 6 封',1.2);
+  }
+});
+var lastHud={};
+function refreshHUD(force){
+  var st=S.st;if(!st)return;
+  var s=NightPost.stats(st);
+  if(force||lastHud.score!==s.score){D.scoreV.textContent=s.score;lastHud.score=s.score;}
+  if(force||lastHud.combo!==s.mult){D.comboV.textContent='×'+s.mult;lastHud.combo=s.mult;}
+  if(force||lastHud.bags!==s.bags||lastHud.quota!==s.quota){
+    D.bagsV.textContent=s.bags+'/'+s.quota;lastHud.bags=s.bags;lastHud.quota=s.quota;
+  }
+  if(force||lastHud.night!==st.night){D.nightV.textContent=st.night+'/5';lastHud.night=st.night;}
+  if(force||lastHud.tokens!==st.tokens){syncCup();lastHud.tokens=st.tokens;}
+}
+function toast(msg,sec){
+  D.toast.textContent=msg;D.toast.classList.add('show');S.toastT=sec||1.4;
+}
+
+/* ---------- 特效 ---------- */
+function burst(x,y,n,col,spd){
+  for(var i=0;i<n;i++){
+    var a=Math.random()*Math.PI*2, v=(spd||160)*(0.4+Math.random());
+    S.fx.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,
+      life:0.5+Math.random()*0.4,t:0,w:5+Math.random()*7,h:4+Math.random()*6,
+      rot:Math.random()*6,vr:(Math.random()-0.5)*8,col:col||C.paper});
+  }
+}
+function float(x,y,txt,col,size){
+  if(S.floats.length>4)S.floats.shift();
+  S.floats.push({x:x,y:y,txt:txt,col:col||'#a8391f',size:size||26,t:0,life:0.72});
+}
+function ringAt(x,y,col){
+  S.rings.push({x:x,y:y,t:0,life:0.5,col:col||'#ffd9a0'});
+}
+
+/* ---------- 事件 → 特效 ---------- */
+function consumeEvents(){
+  var st=S.st;if(!st)return;
+  var ev=st.ev;st.ev=[];
+  for(var i=0;i<ev.length;i++){
+    var e=ev[i];
+    if(e.t==='sort'){
+      var r=st.binRects[e.bin];
+      burst(r.x+r.w/2,r.y+70,6,st.bins[e.bin].color.hex,120);
+      float(r.x+r.w*0.78,r.y-4,'+'+e.gain,e.gold?'#e0a32a':'#a8391f',e.gold?30:25);
+      ringAt(r.x+r.w/2,r.y+70,st.bins[e.bin].color.hex);
+      sfx(e.gold?'gold':'sort',st.streak);
+    } else if(e.t==='wrong'){
+      var r2=st.binRects[e.bin];
+      burst(r2.x+r2.w/2,r2.y+60,3,'#8a6a45',80);
+      sfx('wrong');
+      if(st.misses===4)toast('别急 · 看清封色再投',1.4);
+    } else if(e.t==='seal'){
+      var r3=st.binRects[e.bin];
+      S.sacks.push({x:r3.x+r3.w/2,y:r3.y+80,t:0,life:0.62,col:st.bins[e.bin].color.hex,n:e.n});
+      burst(r3.x+r3.w/2,r3.y+90,10,'#e7d3b1',220);
+      float(r3.x+r3.w*0.5,r3.y-26,'封袋 +'+e.gain,'#7a4a1e',23);
+      sfx('seal');
+      if(e.fast)toast('满箱秒封 · 加成',1.2);
+    } else if(e.t==='token'){
+      sfx('token');toast('咖啡券 +1',1.2);
+    } else if(e.t==='override'){
+      toast('守则变更 · 看清箱牌',2.0);buildRules();
+      S.shake=0.35;
+    } else if(e.t==='faded'){
+      toast('加急火漆干了 · 还是那封信',1.4);
+    } else if(e.t==='end'){
+      sfx('end');
+    }
+  }
+}
+
+/* ---------- 输入 ---------- */
+function toLogical(e){
+  var r=cv.getBoundingClientRect();
+  return {x:(e.clientX-r.left)*(CW/r.width),y:(e.clientY-r.top)*(CH/r.height)};
+}
+cv.addEventListener('pointerdown',function(e){
+  if(S.mode!=='play'||!S.st||S.st.status!=='run')return;
+  audioInit();
+  if(AC&&AC.state==='suspended')AC.resume();
+  var p=toLogical(e);
+  var L=NightPost.hitLetter(S.st,p.x,p.y);
+  if(L){
+    NightPost.grab(S.st,L.id);
+    S.drag={id:L.id,ox:L.x-p.x,oy:L.y-p.y,moved:0,sx:p.x,sy:p.y};
+    cv.setPointerCapture&&cv.setPointerCapture(e.pointerId);
+  }else{
+    S.tapBin=NightPost.binAt(S.st,p.x,p.y);S.tapX=p.x;S.tapY=p.y;
+  }
+});
+cv.addEventListener('pointermove',function(e){
+  if(S.mode!=='play'||!S.st||!S.drag)return;
+  var p=toLogical(e);
+  S.drag.moved=Math.max(S.drag.moved,Math.abs(p.x-S.drag.sx)+Math.abs(p.y-S.drag.sy));
+  NightPost.moveLetter(S.st,S.drag.id,p.x+S.drag.ox,p.y+S.drag.oy);
+});
+function endDrag(e){
+  if(S.mode!=='play'||!S.st)return;
+  var p=e&&e.clientX!==undefined?toLogical(e):null;
+  if(S.drag){
+    var id=S.drag.id, moved=S.drag.moved;
+    S.drag=null;
+    var L=NightPost.findLetter(S.st,id);
+    if(!L)return;
+    if(moved<10){ L.state='back';L.t=0; return; }
+    var res=NightPost.dropAt(S.st,id,p?p.x:L.x,p?p.y:L.y);
+    if(!res.ok&&(res.reason==='nowhere'||res.reason==='closed')){ L.state='back';L.t=0; }
+    consumeEvents();refreshHUD();
+    return;
+  }
+  if(S.tapBin>=0&&p){
+    var bi=NightPost.binAt(S.st,p.x,p.y);
+    if(bi>=0){
+      var r=NightPost.sealBin(S.st,bi);
+      if(r.ok){consumeEvents();refreshHUD();}
+      else if(r.reason==='empty')toast('这箱还空着 · 先投信',1.0);
+    }
+    S.tapBin=-1;
+  }
+}
+cv.addEventListener('pointerup',function(e){endDrag(e);});
+window.addEventListener('keydown',function(e){
+  if(S.mode!=='play'||!S.st||S.st.status!=='run')return;
+  var k=parseInt(e.key,10);
+  if(k>=1&&k<=S.st.bins.length){
+    audioInit();
+    var r=NightPost.sealBin(S.st,k-1);
+    if(r.ok){consumeEvents();refreshHUD();}
+  }
+});
+cv.addEventListener('pointercancel',function(){if(S.drag){var L=NightPost.findLetter(S.st,S.drag.id);if(L){L.state='back';L.t=0;}S.drag=null;}});
+
+/* ---------- 绘制：背景一次烘焙 ---------- */
+var bg=null;
+function rr(c,x,y,w,h,r){
+  r=Math.min(r,w/2,h/2);
+  c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);
+  c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);
+  c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath();
+}
+function bakeBG(){
+  var c=document.createElement('canvas');c.width=CW;c.height=CH;
+  var g=c.getContext('2d');
+  // 墙面
+  var wg=g.createLinearGradient(0,0,0,CH);
+  wg.addColorStop(0,C.wall0);wg.addColorStop(0.42,C.wall1);wg.addColorStop(0.7,'#0f3238');wg.addColorStop(1,C.wall2);
+  g.fillStyle=wg;g.fillRect(0,0,CW,CH);
+  for(var x=0;x<CW;x+=36){
+    g.fillStyle='rgba(255,255,255,'+(x%72===0?0.028:0.014)+')';
+    g.fillRect(x,0,16,CH);
+  }
+  for(var i=0;i<7000;i++){
+    var gx=Math.random()*CW, gy=Math.random()*CH;
+    g.fillStyle=Math.random()<0.5?'rgba(255,255,255,0.045)':'rgba(0,0,0,0.055)';
+    g.fillRect(gx,gy,1.2,1.2);
+  }
+  // 挂钟
+  g.save();g.translate(104,248);
+  g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.arc(2,4,32,0,7);g.fill();
+  g.fillStyle='#f4e6cb';g.beginPath();g.arc(0,0,30,0,7);g.fill();
+  g.strokeStyle='#8a6234';g.lineWidth=4;g.beginPath();g.arc(0,0,30,0,7);g.stroke();
+  for(var t=0;t<12;t++){var a=t/12*Math.PI*2;g.fillStyle='rgba(91,61,34,.55)';
+    g.beginPath();g.arc(Math.cos(a)*23,Math.sin(a)*23,1.7,0,7);g.fill();}
+  g.strokeStyle='#5b3d22';g.lineWidth=3;g.beginPath();g.moveTo(0,0);g.lineTo(-9,-13);g.stroke();
+  g.lineWidth=2.2;g.beginPath();g.moveTo(0,0);g.lineTo(13,-6);g.stroke();
+  g.fillStyle='#5b3d22';g.beginPath();g.arc(0,0,3,0,7);g.fill();
+  g.restore();
+  // 木架（托住分拣箱）
+  g.fillStyle='rgba(0,0,0,.4)';g.fillRect(18,522,688,18);
+  g.fillStyle='#3b2415';g.fillRect(14,514,692,18);
+  g.fillStyle='#6b4326';g.fillRect(14,510,692,8);
+  g.fillStyle='rgba(255,220,170,.22)';g.fillRect(14,510,692,3);
+  // 后墙告示板
+  g.save();
+  g.fillStyle='rgba(0,0,0,.4)';rr(g,60,540,600,112,10);g.fill();
+  g.fillStyle='#4a2c19';rr(g,56,534,600,112,10);g.fill();
+  g.fillStyle='#6b4326';rr(g,56,534,600,8,4);g.fill();
+  g.fillStyle='#1f3f3a';rr(g,68,548,576,80,6);g.fill();
+  g.fillStyle='rgba(255,255,255,.05)';rr(g,68,548,576,26,5);g.fill();
+  // 三张钉住的通知
+  function note(nx,ny,nw,nh,rot){
+    g.save();g.translate(nx,ny);g.rotate(rot);
+    g.fillStyle='rgba(0,0,0,.35)';rr(g,-nw/2+3,-nh/2+4,nw,nh,5);g.fill();
+    g.fillStyle='#f6ebd4';rr(g,-nw/2,-nh/2,nw,nh,5);g.fill();
+    g.fillStyle='rgba(90,64,40,.32)';
+    for(var l=0;l<3;l++)g.fillRect(-nw/2+10,-nh/2+16+l*12,nw-20-(l===2?26:0),3);
+    g.fillStyle='#b8452f';g.beginPath();g.arc(nw/2-14,nh/2-13,7,0,7);g.fill();
+    g.fillStyle='rgba(120,90,60,.65)';g.beginPath();g.arc(0,-nh/2+5,4,0,7);g.fill();
+    g.restore();
+  }
+  note(150,588,132,70,-0.03);
+  note(300,590,118,66,0.025);
+  g.save();g.translate(506,588);g.rotate(0.015);
+  g.fillStyle='rgba(0,0,0,.35)';rr(g,-118,-30,236,62,5);g.fill();
+  g.fillStyle='#f3e6cc';rr(g,-120,-32,236,62,5);g.fill();
+  g.fillStyle='rgba(90,64,40,.5)';g.font='800 15px "PingFang SC",sans-serif';g.textAlign='left';g.textBaseline='middle';
+  g.fillText('一、封色对箱牌',-104,-10);
+  g.fillText('二、满箱就封袋',-104,12);
+  g.fillStyle='#b8452f';g.beginPath();g.arc(96,14,10,0,7);g.fill();
+  g.fillStyle='rgba(255,246,230,.9)';g.font='800 11px "PingFang SC",sans-serif';g.textAlign='center';
+  g.fillText('邮',96,15);
+  g.fillStyle='rgba(120,90,60,.65)';g.beginPath();g.arc(-96,-26,4,0,7);g.fill();
+  g.restore();
+  g.restore();
+  // 柜台
+  var dg=g.createLinearGradient(0,GEO.desk.y,0,1060);
+  dg.addColorStop(0,'#c9a97e');dg.addColorStop(0.18,'#e2c99f');dg.addColorStop(0.6,'#e9d3ad');dg.addColorStop(1,'#cdb086');
+  g.fillStyle=dg;g.fillRect(GEO.desk.x,GEO.desk.y,GEO.desk.w,GEO.desk.h);
+  // 台面后沿阴影
+  var se=g.createLinearGradient(0,GEO.desk.y,0,GEO.desk.y+26);
+  se.addColorStop(0,'rgba(60,36,20,.45)');se.addColorStop(1,'rgba(60,36,20,0)');
+  g.fillStyle=se;g.fillRect(GEO.desk.x,GEO.desk.y,GEO.desk.w,26);
+  // 纸纤维
+  for(var f=0;f<2200;f++){
+    var fx=GEO.desk.x+Math.random()*GEO.desk.w, fy=GEO.desk.y+Math.random()*GEO.desk.h;
+    g.fillStyle=Math.random()<0.5?'rgba(255,255,255,0.18)':'rgba(120,88,52,0.10)';
+    g.fillRect(fx,fy,2+Math.random()*7,1);
+  }
+  // 台面上的邮戳印
+  [[112,824],[612,900],[262,972],[520,796]].forEach(function(p){
+    g.save();g.translate(p[0],p[1]);g.rotate(-0.2);
+    g.strokeStyle='rgba(160,80,50,.15)';g.lineWidth=2.5;
+    g.beginPath();g.arc(0,0,30,0,7);g.stroke();
+    g.beginPath();g.arc(0,0,22,0,7);g.stroke();
+    g.fillStyle='rgba(160,80,50,.13)';g.font='800 11px "PingFang SC",sans-serif';g.textAlign='center';
+    g.fillText('已 分 拣',0,4);
+    g.restore();
+  });
+  // 桌面小物：印泥 + 印章（左上）
+  g.save();g.translate(92,706);
+  g.fillStyle='rgba(50,30,16,.3)';rr(g,-30,-12,60,38,7);g.fill();
+  g.fillStyle='#5b3a22';rr(g,-32,-16,60,38,7);g.fill();
+  g.fillStyle='#8c2a19';rr(g,-24,-9,44,24,5);g.fill();
+  g.fillStyle='rgba(255,255,255,.14)';rr(g,-20,-6,18,8,3);g.fill();
+  g.fillStyle='#c9964a';rr(g,34,-6,9,20,3);g.fill();
+  g.fillStyle='#7a4a1e';rr(g,32,-16,13,10,2);g.fill();
+  g.restore();
+  // 柜台前沿
+  g.fillStyle='#4a2c19';g.fillRect(0,1056,CW,64);
+  g.fillStyle='#6b4326';g.fillRect(0,1056,CW,10);
+  g.fillStyle='rgba(0,0,0,.35)';g.fillRect(0,1066,CW,6);
+  g.fillStyle='rgba(255,220,170,.10)';g.fillRect(0,1056,CW,2);
+  // 台灯暖光（烘焙，省掉每帧的大径向渐变）
+  g.save();g.globalCompositeOperation='lighter';
+  var lgb=g.createRadialGradient(658,646,30,658,690,470);
+  lgb.addColorStop(0,'rgba(255,196,120,0.26)');lgb.addColorStop(0.4,'rgba(255,170,90,0.09)');lgb.addColorStop(1,'rgba(255,150,70,0)');
+  g.fillStyle=lgb;g.fillRect(150,430,560,640);
+  g.restore();
+  // 台灯（右侧）
+  g.save();g.translate(666,GEO.desk.y-8);
+  g.fillStyle='rgba(50,30,16,.35)';g.beginPath();g.ellipse(4,10,30,9,0,0,7);g.fill();
+  g.fillStyle='#8a6a34';g.beginPath();g.ellipse(0,4,26,7,0,0,7);g.fill();
+  g.strokeStyle='#a8823f';g.lineWidth=7;g.beginPath();g.moveTo(0,2);g.lineTo(0,-58);g.stroke();
+  g.fillStyle='#c9964a';g.beginPath();
+  g.moveTo(-38,-58);g.lineTo(38,-58);g.lineTo(22,-90);g.lineTo(-22,-90);g.closePath();g.fill();
+  g.fillStyle='rgba(255,236,190,.9)';g.beginPath();g.ellipse(0,-58,36,6,0,0,7);g.fill();
+  g.restore();
+  bg=c;
+}
+
+/* ---------- 绘制：箱体 ---------- */
+var GC={};
+function binGrad(kind,y,h,color){
+  var k=kind+'|'+y+'|'+h+'|'+(color?color.key:'');
+  if(GC[k])return GC[k];
+  var g;
+  if(kind==='body'){
+    g=ctx.createLinearGradient(0,y,0,y+h);
+    g.addColorStop(0,C.kraft);g.addColorStop(0.55,'#dbc09a');g.addColorStop(1,C.kraft2);
+  }else if(kind==='band'){
+    g=ctx.createLinearGradient(0,y,0,y+49);
+    g.addColorStop(0,color.hex);g.addColorStop(1,color.ink);
+  }else{
+    g=ctx.createLinearGradient(0,y,0,y+h);
+    g.addColorStop(0,'rgba(24,12,4,.72)');g.addColorStop(0.35,'rgba(24,12,4,.22)');g.addColorStop(1,'rgba(24,12,4,.02)');
+  }
+  GC[k]=g;return g;
+}
+function drawBin(st,i,t){
+  var b=st.bins[i], r=st.binRects[i];
+  var bump=b.bump>0?Math.sin(b.bump*58)*6*b.bump/0.42:0;
+  var x=r.x, y=r.y, w=r.w, h=r.h;
+  ctx.save();
+  ctx.translate(bump,0);
+  // 阴影
+  ctx.fillStyle='rgba(0,0,0,.34)';rr(ctx,x+5,y+9,w,h,14);ctx.fill();
+  // 箱体
+  ctx.fillStyle=binGrad('body',y,h);rr(ctx,x,y,w,h,14);ctx.fill();
+  ctx.strokeStyle=C.kraft3;ctx.lineWidth=3;ctx.stroke();
+  // 顶部色带
+  ctx.save();rr(ctx,x+3,y+3,w-6,46,11);ctx.clip();
+  ctx.fillStyle=binGrad('band',y,0,b.color);ctx.fillRect(x,y,w,50);
+  ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(x,y,w,4);
+  ctx.restore();
+  // 色带上的小圆印
+  ctx.fillStyle='rgba(255,246,230,.92)';
+  ctx.beginPath();ctx.arc(x+26,y+24,12,0,7);ctx.fill();
+  ctx.fillStyle=b.color.hex;ctx.beginPath();ctx.arc(x+26,y+24,7.4,0,7);ctx.fill();
+  ctx.fillStyle='rgba(255,248,235,.95)';
+  var mk2=b.color.mark||1;
+  for(var mi=0;mi<mk2;mi++){
+    var mox=-((mk2-1)*2.6)/2+mi*2.6;
+    ctx.beginPath();ctx.arc(x+26+mox,y+24,1.5,0,7);ctx.fill();
+  }
+  // 箱号
+  ctx.fillStyle='rgba(255,248,235,.95)';ctx.font='900 22px "PingFang SC",sans-serif';
+  ctx.textAlign='left';ctx.textBaseline='middle';
+  ctx.fillText('NO.'+(i+1),x+46,y+25);
+  ctx.fillStyle='rgba(255,248,235,.8)';ctx.font='800 15px "PingFang SC",sans-serif';ctx.textAlign='right';
+  ctx.fillText(b.color.name,x+w-14,y+26);ctx.textAlign='left';
+  // 投口内腔
+  var mx=x+10,my=y+56,mw=w-20,mh=h-96;
+  ctx.fillStyle='#4a3122';rr(ctx,mx,my,mw,mh,8);ctx.fill();
+  ctx.fillStyle=binGrad('mouth',my,mh);rr(ctx,mx,my,mw,mh,8);ctx.fill();
+  // 箱内信堆（裁在投口内，一封压一封）
+  ctx.save();rr(ctx,mx,my,mw,mh,8);ctx.clip();
+  for(var k=0;k<b.letters.length;k++){
+    var yy=my+mh-10-k*27, a=(k%2?1:-1)*0.032;
+    ctx.save();ctx.translate(mx+mw/2+(k%2?7:-7),yy);ctx.rotate(a);
+    ctx.fillStyle='#f6ecd6';rr(ctx,-mw*0.37,-19,mw*0.74,38,3);ctx.fill();
+    ctx.strokeStyle='rgba(150,120,86,.55)';ctx.lineWidth=1.6;ctx.stroke();
+    ctx.strokeStyle='rgba(150,120,86,.32)';ctx.lineWidth=1.4;
+    ctx.beginPath();ctx.moveTo(-mw*0.37,-19);ctx.lineTo(0,6);ctx.lineTo(mw*0.37,-19);ctx.stroke();
+    ctx.fillStyle=b.color.hex;ctx.beginPath();ctx.arc(mw*0.2,9,5.5,0,7);ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,.4)';ctx.beginPath();ctx.arc(mw*0.2-1.5,7,1.8,0,7);ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+  // 容量点
+  for(var d=0;d<CAP;d++){
+    var cx2=x+w/2+(d-1.5)*22, cy2=y+h-30;
+    ctx.beginPath();ctx.arc(cx2,cy2,6,0,7);
+    if(d<b.letters.length){ctx.fillStyle=b.color.hex;ctx.fill();}
+    else{ctx.strokeStyle='rgba(90,62,38,.4)';ctx.lineWidth=2;ctx.stroke();}
+  }
+  // 满箱 / 封袋中
+  if(b.letters.length>=CAP&&b.sealing<=0){
+    var pulse=0.5+0.5*Math.sin(t*8);
+    ctx.strokeStyle='rgba(255,214,140,'+(0.4+0.5*pulse)+')';ctx.lineWidth=4;
+    rr(ctx,x-4,y-4,w+8,h+8,16);ctx.stroke();
+  }
+  if(b.sealing>0){
+    ctx.fillStyle='rgba(247,236,214,'+(0.18+0.4*b.sealing/0.55)+')';rr(ctx,x,y,w,h,14);ctx.fill();
+  }
+  if(b.flash>0){
+    ctx.strokeStyle='rgba(255,120,60,'+b.flash+')';ctx.lineWidth=6;rr(ctx,x-6,y-6,w+12,h+12,18);ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/* ---------- 绘制：信件 ---------- */
+function drawLetter(L,t,dragging){
+  var sc=dragging?1.12:L.scale;
+  ctx.save();
+  ctx.translate(L.x,L.y);ctx.rotate(L.rot);ctx.scale(sc,sc);
+  // 影子
+  ctx.fillStyle='rgba(40,20,8,'+(dragging?0.38:0.24)+')';
+  ctx.beginPath();ctx.ellipse(4,dragging?16:10,52,26,0,0,7);ctx.fill();
+  // 信封
+  ctx.fillStyle='#fbf3e0';rr(ctx,-52,-35,104,70,6);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.55)';rr(ctx,-50,-33,100,22,5);ctx.fill();
+  ctx.strokeStyle='#cdb492';ctx.lineWidth=2;rr(ctx,-52,-35,104,70,6);ctx.stroke();
+  // 折线
+  ctx.strokeStyle='rgba(160,130,95,.55)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(-52,-35);ctx.lineTo(0,6);ctx.lineTo(52,-35);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-52,35);ctx.lineTo(-6,4);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(52,35);ctx.lineTo(6,4);ctx.stroke();
+  // 地址横线
+  ctx.strokeStyle='rgba(120,95,65,.28)';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(-34,6);ctx.lineTo(-6,6);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(-34,16);ctx.lineTo(-14,16);ctx.stroke();
+  // 火漆
+  var sx=30,sy=14;
+  ctx.fillStyle=L.color.ink;ctx.beginPath();ctx.arc(sx,sy,16,0,7);ctx.fill();
+  ctx.fillStyle=L.color.hex;ctx.beginPath();ctx.arc(sx,sy,13.5,0,7);ctx.fill();
+  ctx.fillStyle='rgba(255,255,255,.35)';ctx.beginPath();ctx.arc(sx-3,sy-4,4,0,7);ctx.fill();
+  // 封色点数（1–4 个白点）：不看颜色也能对上箱牌
+  var mk=L.color.mark||1;
+  ctx.fillStyle='rgba(255,246,232,.92)';
+  for(var i=0;i<mk;i++){
+    var ox=-((mk-1)*3.3)/2+i*3.3;
+    ctx.beginPath();ctx.arc(sx+ox,sy-1,1.9,0,7);ctx.fill();
+  }
+  // 加急（金）
+  if(L.gold){
+    ctx.save();
+    var gp=0.5+0.5*Math.sin(t*7+L.id);
+    ctx.strokeStyle='rgba(230,178,70,'+(0.65+0.35*gp)+')';ctx.lineWidth=4;
+    rr(ctx,-50,-33,100,66,6);ctx.stroke();
+    ctx.fillStyle='#e0a32a';
+    for(var s=0;s<3;s++){
+      var ang=t*1.6+s*2.1, rx=Math.cos(ang)*72, ry=Math.sin(ang)*46;
+      var sz=3+2.4*Math.sin(t*6+s);
+      ctx.beginPath();ctx.moveTo(rx,ry-sz);ctx.lineTo(rx+sz*0.7,ry);ctx.lineTo(rx,ry+sz);
+      ctx.lineTo(rx-sz*0.7,ry);ctx.closePath();ctx.fill();
+    }
+    // 剩余时间弧
+    if(L.life>0){
+      ctx.strokeStyle='rgba(224,163,42,.9)';ctx.lineWidth=3;
+      ctx.beginPath();ctx.arc(0,0,44,-Math.PI/2,-Math.PI/2+Math.PI*2*(L.life/8));ctx.stroke();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+/* ---------- 绘制：整帧 ---------- */
+var bw=0,bh=0;
+function draw(){
+  var st=S.st, t=S.t;
+  // 背衬尺寸变化时（含 autoshot 铺满）重新对齐逻辑坐标
+  var wantW=Math.round(CW*DPR_EFF), wantH=Math.round(CH*DPR_EFF);
+  if(cv.width!==wantW||cv.height!==wantH){cv.width=wantW;cv.height=wantH;}
+  ctx.setTransform(cv.width/CW,0,0,cv.height/CH,0,0);
+  ctx.clearRect(0,0,CW,CH);
+  if(!bg)bakeBG();
+  var sh=S.shake>0?Math.sin(t*70)*5*S.shake:0;
+  ctx.save();ctx.translate(sh,0);
+  ctx.drawImage(bg,0,0,CW,CH);
+
+  // 光柱灰尘
+  for(var i=0;i<16;i++){
+    var px=300+((i*137+t*(12+i%4*4))%380), py=470+((i*91+t*(20+i%3*6))%540);
+    ctx.fillStyle='rgba(255,226,180,'+(0.05+0.06*Math.sin(t*2+i))+')';
+    ctx.beginPath();ctx.arc(px,py,1.6+(i%3)*0.5,0,7);ctx.fill();
+  }
+
+  if(st){
+    // 靶箱高亮（拖拽悬停）
+    var hoverBin=-1;
+    if(S.drag){
+      var L0=NightPost.findLetter(st,S.drag.id);
+      if(L0)hoverBin=NightPost.binAt(st,L0.x,L0.y);
+    }
+    for(var b=0;b<st.bins.length;b++){
+      drawBin(st,b,t);
+      if(b===hoverBin){
+        var r=st.binRects[b];
+        ctx.save();
+        ctx.strokeStyle=st.bins[b].color.key===st.bins[b].color.key?'#ffe6b0':'#ffe6b0';
+        ctx.lineWidth=4;ctx.setLineDash([10,8]);ctx.lineDashOffset=-t*40;
+        rr(ctx,r.x-8,r.y-8,r.w+16,r.h+16,18);ctx.stroke();ctx.restore();
+      }
+    }
+    // 信件
+    for(var q=0;q<st.letters.length;q++){
+      var L=st.letters[q];
+      if(S.drag&&S.drag.id===L.id)continue;
+      drawLetter(L,t,false);
+    }
+    if(S.drag){
+      var Ld=NightPost.findLetter(st,S.drag.id);
+      if(Ld)drawLetter(Ld,t,true);
+    }
+  }
+
+  // 环形冲击
+  for(var r2=S.rings.length-1;r2>=0;r2--){
+    var R=S.rings[r2], p=R.t/R.life;
+    ctx.strokeStyle=R.col;ctx.globalAlpha=(1-p)*0.75;ctx.lineWidth=4*(1-p)+1;
+    ctx.beginPath();ctx.arc(R.x,R.y,12+p*34,0,7);ctx.stroke();ctx.globalAlpha=1;
+    if(R.t>=R.life)S.rings.splice(r2,1);
+  }
+  // 纸屑
+  for(var f=S.fx.length-1;f>=0;f--){
+    var P=S.fx[f], k=P.t/P.life;
+    ctx.save();ctx.globalAlpha=Math.max(0,1-k);ctx.translate(P.x,P.y);ctx.rotate(P.rot+P.t*P.vr);
+    ctx.fillStyle=P.col;ctx.fillRect(-P.w/2,-P.h/2,P.w,P.h);ctx.restore();
+    if(P.t>=P.life)S.fx.splice(f,1);
+  }
+  // 飞袋
+  for(var s2=S.sacks.length-1;s2>=0;s2--){
+    var B=S.sacks[s2], kk=Math.min(1,B.t/B.life), e=kk*kk;
+    var tx=596, ty=62;
+    var x=B.x+(tx-B.x)*e, y=B.y+(ty-B.y)*e-Math.sin(kk*Math.PI)*80;
+    ctx.save();ctx.globalAlpha=1-kk*0.15;ctx.translate(x,y);ctx.rotate(kk*0.6);
+    ctx.fillStyle='#d9b47c';rr(ctx,-15,-17,30,34,6);ctx.fill();
+    ctx.strokeStyle='#8a6234';ctx.lineWidth=2.5;ctx.stroke();
+    ctx.fillStyle=B.col;ctx.beginPath();ctx.arc(0,2,6,0,7);ctx.fill();
+    ctx.fillStyle='#8a6234';ctx.fillRect(-7,-22,14,8);
+    ctx.restore();
+    if(B.t>=B.life)S.sacks.splice(s2,1);
+  }
+  // 浮字
+  for(var fl=S.floats.length-1;fl>=0;fl--){
+    var F=S.floats[fl], kf=F.t/F.life;
+    ctx.save();ctx.globalAlpha=Math.max(0,1-kf*kf);
+    ctx.font='900 '+F.size+'px "PingFang SC",sans-serif';ctx.textAlign='center';
+    ctx.lineWidth=7;ctx.strokeStyle='rgba(255,250,235,.92)';
+    ctx.strokeText(F.txt,F.x,F.y-kf*42);
+    ctx.fillStyle=F.col;ctx.fillText(F.txt,F.x,F.y-kf*42);
+    ctx.restore();
+    if(F.t>=F.life)S.floats.splice(fl,1);
+  }
+  ctx.restore();
+}
+
+/* ---------- 主循环 ---------- */
+var DPR_EFF=1;
+function layout(){
+  GC={};
+  var vw=window.innerWidth||CW, vh=window.innerHeight||CH;
+  var sc=Math.min(vw/CW,vh/CH)||0.5, ty=0;
+  if(AUTOSHOT&&vw/vh>1.3){sc=vw/CW;ty=-116*sc;document.documentElement.classList.add('shot-band');}
+  DPR_EFF=Math.min(window.devicePixelRatio||1,2.6/Math.max(sc,0.01),2);
+  document.documentElement.style.setProperty('--sc',sc.toFixed(4));
+  document.documentElement.style.setProperty('--ty',ty.toFixed(1)+'px');
+  cv.width=Math.round(CW*DPR_EFF);cv.height=Math.round(CH*DPR_EFF);
+}
+window.addEventListener('resize',layout);
+var last=0;
+function frame(ts){
+  requestAnimationFrame(frame);
+  if(!last)last=ts;
+  var dt=Math.min(0.05,(ts-last)/1000);last=ts;
+  try{
+    S.t+=dt;
+    if(S.st&&S.mode==='play'&&!S.shotFreeze){
+      NightPost.step(S.st,dt);
+      if(AUTOSHOT)NightPost.demoStep(S.st,dt,S.demoAcc);
+      consumeEvents();
+      if(S.st.status==='done')onNightDone();
+      refreshHUD();
+    }
+    if(S.toastT>0){S.toastT-=dt;if(S.toastT<=0)D.toast.classList.remove('show');}
+    if(S.shake>0)S.shake=Math.max(0,S.shake-dt);
+    for(var i=0;i<S.fx.length;i++){var P=S.fx[i];P.t+=dt;P.x+=P.vx*dt;P.y+=P.vy*dt;P.vy+=520*dt;}
+    for(var j=0;j<S.rings.length;j++)S.rings[j].t+=dt;
+    for(var k=0;k<S.sacks.length;k++)S.sacks[k].t+=dt;
+    for(var m=0;m<S.floats.length;m++)S.floats[m].t+=dt;
+    draw();
+  }catch(err){
+    window.__frameErrCount=(window.__frameErrCount||0)+1;
+    if(window.__frameErrCount<4)console.error('frame error:',err);
+  }
+}
+
+/* ---------- 结算 ---------- */
+var pendingI=new Set();
+function onNightDone(){
+  var st=S.st;
+  if(pendingI.has(st.night))return;
+  pendingI.add(st.night);
+  S.mode='done';
+  S.total+=st.final;
+  var idx=st.night-1;
+  if(st.stars>SV.stars[idx]){SV.stars[idx]=st.stars;}
+  if(S.total>SV.best)SV.best=S.total;
+  persist();
+  var s=NightPost.stats(st);
+  var reasonTxt=st.reason==='crowded'?'柜台堆满了信 · 提前打烊'
+    :(st.reason==='time'?'夜班时间到 · 收摊':'本夜配额全部封袋 ✓');
+  setTimeout(function(){
+    if(st.night>=5){
+      D.fvSub.textContent='总分 '+S.total+' · 最佳 '+SV.best;
+      var h='';
+      for(var i=0;i<5;i++){
+        var on=SV.stars[i]>0;
+        h+='<div class="stamp'+(on?' on':'')+'"><b>'+(i+1)+'</b><span>'+(on?'★'.repeat(SV.stars[i]):'空')+'</span></div>';
+      }
+      D.fvStamps.innerHTML=h;
+      D.fvHow.innerHTML='五夜分拣 '+S.total+' 分；失误 '+s.misses+' 次。<br>满箱秒封和加急金件才是高分路子——<b>先分清、再求快</b>。';
+      D.finalOv.classList.remove('hide');
+    }else{
+      D.ovTitle.textContent=st.reason==='quota'?'收 工':'打 烊';
+      D.ovSub.textContent='第 '+st.night+' 夜 · '+reasonTxt;
+      D.ovStars.textContent=new Array(st.stars+1).join('★')+new Array(3-st.stars+1).join('☆');
+      D.ovHow.innerHTML='本夜得分 <b>'+st.final+'</b> · 封袋 '+s.bags+'/'+s.quota+' · 失误 '+s.misses+' 次<br>'+
+        (st.stars===3?'零失误的手感，明晚守则会动得更早。':'稳住顺序比抢速度更值钱。');
+      D.nextBtn.textContent='第 '+(st.night+1)+' 夜';
+      D.nightOv.classList.remove('hide');
+    }
+  },1100);
+}
+D.startBtn.addEventListener('click',function(){audioInit();startRun();});
+D.nextBtn.addEventListener('click',function(){audioInit();startNight(S.nightIdx+1);});
+D.againBtn.addEventListener('click',function(){audioInit();startRun();});
+
+/* ---------- 启动 ---------- */
+layout();bakeBG();applyMute();
+D.statTxt.textContent='最佳 '+SV.best+' 分 · 已上岗 '+SV.runs+' 夜班';
+if(AUTOSHOT){
+  startRun();
+  // 先让演示跑几秒，缩略图不会截到空柜台
+  for(var w=0;w<260;w++){NightPost.step(S.st,1/60);NightPost.demoStep(S.st,1/60,S.demoAcc);}
+  // 宽屏（缩略图机位）再把画面定在「上过班」的一帧：每箱两封、柜台留几封
+  if((window.innerWidth||CW)/ (window.innerHeight||CH) > 1.3){
+    for(var bb=0;bb<S.st.bins.length;bb++){
+      var bn=S.st.bins[bb];
+      while(bn.letters.length<2)bn.letters.push({color:bn.color.key,gold:false});
+    }
+    for(var dd=0;dd<4&&S.st.letters.length<4;dd++){
+      var freeS=-1;
+      for(var si=0;si<S.st.slots.length;si++){if(S.st.slots[si]===null){freeS=si;break;}}
+      if(freeS<0)break;
+      var cc=freeS%3, rr2=Math.floor(freeS/3);
+      S.st.letters.push({id:9000+dd,color:S.st.colors[dd%S.st.colors.length],gold:false,
+        slot:freeS,x:GEO.pileXs[cc],y:GEO.pileYs[rr2],tx:GEO.pileXs[cc],ty:GEO.pileYs[rr2],
+        rot:(dd%2?1:-1)*0.06,t:1,state:'idle',scale:1,life:0});
+      S.st.slots[freeS]=9000+dd;
+    }
+    S.shotFreeze=true;
+  }
+  refreshHUD(true);
+}else{
+  // 标题页背后先摆一块「上过班的柜台」，别让开场卡悬在空房间里
+  S.st=NightPost.createNight(0,20261124);
+  S.st.cfg=Object.assign({},S.st.cfg,{time:99999});
+  for(var pv=0;pv<300;pv++){NightPost.step(S.st,1/60);NightPost.demoStep(S.st,1/60,S.demoAcc);}
+  // 留几封信摊在柜台上，开场卡背后不是空房间
+  for(var pv2=0;pv2<900&&S.st.letters.length<4;pv2++){NightPost.step(S.st,1/60);}
+  S.st.status='run';
+  buildRules();refreshHUD(true);
+  D.startOv.classList.remove('hide');
+}
+requestAnimationFrame(frame);
+
+/* 测试钩子 */
+window.__NP={
+  state:function(){return S;}, SV:SV, GEO:GEO,
+  stats:function(){return S.st?NightPost.stats(S.st):null;},
+  start:function(){audioInit();startRun();},
+  startNight:startNight,
+  tick:function(n,dt){for(var i=0;i<(n||1);i++){if(S.st)NightPost.step(S.st,dt||1/60);}refreshHUD();},
+  demo:function(n,dt){for(var i=0;i<(n||1);i++){if(S.st)NightPost.demoStep(S.st,dt||1/60,S.demoAcc);}consumeEvents();refreshHUD();},
+  letterScreen:function(id){
+    var L=NightPost.findLetter(S.st,id);if(!L)return null;
+    var r=cv.getBoundingClientRect();
+    return {x:r.left+L.x*(r.width/CW),y:r.top+L.y*(r.height/CH)};
+  },
+  binScreen:function(i){
+    var r0=cv.getBoundingClientRect(),b=S.st.binRects[i];
+    return {x:r0.left+(b.x+b.w/2)*(r0.width/CW),y:r0.top+(b.y+b.h*0.6)*(r0.height/CH)};
+  },
+  frameErrors:function(){return window.__frameErrCount||0;},
+  overlayShown:function(id){return !document.getElementById(id).classList.contains('hide');}
+};
+})();
+</script>
+</body>
+<script>if (window.BGM) BGM.play('bright', { volume: 0.40 });</script>
+</html>

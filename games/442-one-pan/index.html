@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0d0a11">
+<title>一锅端 · One Pan</title>
+<style>
+  :root{
+    --ink:#f6efe3; --dim:#a2948a; --deep:#0c0a10;
+    --amber:#ffb454; --amber2:#ffdca8; --ember:#e2603c;
+    --steel:#241f1b; --panel:rgba(24,19,17,.82); --edge:rgba(255,180,84,.20);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+  html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--deep);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    color:var(--ink);user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+  #cv{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none}
+
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:5;
+    padding:calc(9px + env(safe-area-inset-top)) calc(11px + env(safe-area-inset-right))
+            0 calc(11px + env(safe-area-inset-left))}
+  #top{display:flex;align-items:stretch;gap:8px}
+  .chip{background:var(--panel);border:1px solid var(--edge);border-radius:14px;
+    box-shadow:0 8px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,215,168,.08);
+    backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center;
+    padding:6px 12px}
+  #lvChip{flex-direction:column;gap:1px;min-width:60px}
+  #lvChip .k{font-size:9px;letter-spacing:2px;color:var(--dim);font-weight:800}
+  #lvChip b{font-size:19px;font-weight:900;line-height:1.05;letter-spacing:.5px}
+  #moneyChip{flex:1;flex-direction:column;gap:4px;align-items:stretch;position:relative;overflow:hidden}
+  #moneyChip .row{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  #moneyChip .v{font-size:21px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:.5px;line-height:1}
+  #moneyChip .v em{font-style:normal;font-size:12px;color:var(--dim);font-weight:700;margin-left:2px}
+  #moneyChip .goal{font-size:10px;color:var(--dim);font-weight:700;letter-spacing:.5px}
+  #bar{height:4px;border-radius:3px;background:rgba(255,180,84,.14);overflow:hidden}
+  #barFill{height:100%;width:0%;border-radius:3px;
+    background:linear-gradient(90deg,#ff9a3c,#ffd79a);transition:width .25s ease}
+  #comboChip{flex-direction:column;gap:0;min-width:56px;opacity:.45;transition:opacity .2s}
+  #comboChip.on{opacity:1}
+  #comboChip .k{font-size:9px;letter-spacing:2px;color:var(--dim);font-weight:800}
+  #comboChip b{font-size:17px;font-weight:900;color:var(--amber2);line-height:1.1}
+  #btnMute{pointer-events:auto;cursor:pointer;min-width:44px;font-family:inherit;color:var(--ink)}
+  #btnMute svg{width:19px;height:19px;display:block}
+  #btnMute.off{color:#5a4d44}
+
+  #bot{position:fixed;left:0;right:0;bottom:0;z-index:6;
+    padding:0 8px calc(8px + env(safe-area-inset-bottom));
+    display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+  #jars{display:flex;gap:6px;pointer-events:auto;background:var(--panel);
+    border:1px solid var(--edge);border-radius:18px;padding:6px 8px;
+    box-shadow:0 10px 26px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,215,168,.07);
+    backdrop-filter:blur(7px);max-width:100%}
+  #jars button{width:50px;height:54px;border-radius:13px;border:1px solid transparent;
+    background:rgba(255,180,84,.055);color:var(--ink);cursor:pointer;font-family:inherit;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    transition:transform .08s,background .15s,border-color .15s;padding:0}
+  #jars button:active{transform:translateY(2px) scale(.96)}
+  #jars button .jar{width:22px;height:22px;border-radius:50%;
+    box-shadow:inset 0 -3px 6px rgba(0,0,0,.30),inset 0 2px 4px rgba(255,255,255,.35)}
+  #jars button .nm{font-size:11px;font-weight:800;letter-spacing:1px;line-height:1;color:var(--dim)}
+  #jars button.sel{background:rgba(255,180,84,.20);border-color:rgba(255,180,84,.62)}
+  #jars button.sel .nm{color:var(--amber2)}
+  #jars button:disabled{opacity:.26;cursor:default}
+  #jars button.spat .jar{border-radius:4px 4px 9px 9px;
+    background:linear-gradient(180deg,#cfd6dc,#8d98a1 62%,#6d777f)}
+
+  .ov{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;
+    background:radial-gradient(120% 90% at 50% 42%,rgba(10,7,10,.70),rgba(6,4,7,.93));
+    backdrop-filter:blur(3px);padding:18px}
+  .ov.show{display:flex}
+  .card{width:min(400px,92vw);background:linear-gradient(180deg,rgba(32,25,22,.97),rgba(17,13,13,.97));
+    border:1px solid rgba(255,180,84,.22);border-radius:22px;padding:24px 22px 20px;text-align:center;
+    box-shadow:0 26px 70px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,215,168,.10)}
+  .kicker{font-size:10px;letter-spacing:4px;color:var(--amber);font-weight:800;margin-bottom:8px}
+  .ttl{font-size:26px;font-weight:900;letter-spacing:2px;margin:0 0 6px;
+    background:linear-gradient(180deg,#fff3dd,#ffb454);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{font-size:13px;color:var(--dim);line-height:1.72;margin:0 auto 16px;max-width:300px}
+  .big{font-size:34px;font-weight:900;color:var(--amber2);font-variant-numeric:tabular-nums;line-height:1.1}
+  .stars{display:flex;justify-content:center;gap:10px;margin:12px 0 4px}
+  .stars i{width:20px;height:20px;display:block;
+    background:rgba(255,180,84,.16);clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);
+    transition:background .25s,transform .25s}
+  .stars i.on{background:linear-gradient(180deg,#ffe6b0,#ff9a3c);transform:scale(1.14)}
+  .rule{height:1px;background:rgba(255,180,84,.14);margin:14px 0}
+  .btn{margin-top:6px;width:100%;height:50px;border-radius:14px;border:0;cursor:pointer;
+    font-family:inherit;font-size:16px;font-weight:900;letter-spacing:3px;color:#241408;
+    background:linear-gradient(180deg,#ffcf8f,#ff9f3c);
+    box-shadow:0 10px 24px rgba(255,150,50,.32),inset 0 1px 0 rgba(255,255,255,.5)}
+  .btn:active{transform:translateY(2px)}
+  .fine{font-size:11px;color:#6f6259;margin-top:12px;letter-spacing:.5px}
+  .hint{font-size:12px;color:var(--amber2);margin-top:10px;line-height:1.6}
+
+  #toast{position:fixed;left:50%;top:56%;transform:translate(-50%,-50%) scale(.94);
+    background:rgba(255,180,84,.96);color:#231408;font-weight:900;font-size:14px;letter-spacing:1px;
+    padding:8px 18px;border-radius:13px;opacity:0;transition:opacity .18s,transform .18s;z-index:15;
+    pointer-events:none;white-space:nowrap;box-shadow:0 10px 28px rgba(255,140,60,.3)}
+  #toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  html.autoshot .ov{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud">
+  <div id="top">
+    <div class="chip" id="lvChip"><span class="k">NIGHT</span><b>第 1 夜</b></div>
+    <div class="chip" id="moneyChip">
+      <div class="row"><div class="v">¥0</div><div class="goal" id="goalTxt">目标 ¥0</div></div>
+      <div id="bar"><div id="barFill"></div></div>
+    </div>
+    <div class="chip" id="comboChip"><span class="k">COMBO</span><b id="comboTxt">×1.0</b></div>
+    <button class="chip" id="btnMute" aria-label="静音">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path id="wave1" d="M16 8.5a5 5 0 0 1 0 7"/><path id="wave2" d="M18.8 6a9 9 0 0 1 0 12"/></svg>
+    </button>
+  </div>
+</div>
+
+<div id="bot">
+  <div id="jars"></div>
+</div>
+
+<div class="ov show" id="ovIntro"><div class="card">
+  <div class="kicker">ONE PAN · 铁板街</div>
+  <div class="ttl">一锅端</div>
+  <p class="sub">一块铁板，六张饼。<b>一笔撒料横扫全锅</b>，火候到了就起锅——客人点几份，你就一锅端几份。</p>
+  <div class="rule"></div>
+  <p class="sub" style="margin-bottom:14px">
+    <b style="color:#ffdca8">点空格</b>放饼 · <b style="color:#ffdca8">点饼</b>起锅／出餐<br>
+    <b style="color:#ffdca8">选料罐</b>后划过铁板，扫到的饼一起上料
+  </p>
+  <button class="btn" id="btnStart">开 摊</button>
+  <div class="fine">零失败 · 火候过了只是不好卖</div>
+</div></div>
+
+<div class="ov" id="ovClear"><div class="card">
+  <div class="kicker" id="clrKicker">NIGHT CLEARED</div>
+  <div class="ttl" id="clrTitle">收摊</div>
+  <div class="big" id="clrMoney">¥0</div>
+  <p class="sub" style="margin:6px 0 0" id="clrNote">今晚卖出去 0 份</p>
+  <div class="stars" id="clrStars"><i></i><i></i><i></i></div>
+  <div class="hint" id="clrUnlock"></div>
+  <div class="rule"></div>
+  <button class="btn" id="btnNext">下一夜</button>
+</div></div>
+
+<div class="ov" id="ovAll"><div class="card">
+  <div class="kicker">FIVE NIGHTS · 收摊</div>
+  <div class="ttl">一条街都认识你了</div>
+  <div class="big" id="allMoney">¥0</div>
+  <p class="sub" style="margin:8px 0 0" id="allNote"></p>
+  <div class="stars" id="allStars"><i></i><i></i><i></i></div>
+  <div class="hint" id="allBest"></div>
+  <div class="rule"></div>
+  <button class="btn" id="btnAgain">再摆一晚</button>
+</div></div>
+
+<div id="toast"></div>
+
+<script src="../_lib/bgm.js"></script>
+<script src="game.js"></script>
+<script>if (window.BGM) BGM.play('bright', { volume: 0.36 });</script>
+</body>
+</html>
